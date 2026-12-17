@@ -60,6 +60,18 @@
     padding: 7px 12px; border-radius: 10px; pointer-events: auto;
   }
 
+  .character-picker { pointer-events: auto; }
+  #character-select {
+    color-scheme: dark; color: var(--text); font: inherit; font-size: 13px;
+    background: var(--panel-bg); border: 1px solid var(--panel-border);
+    border-radius: 10px; padding: 7px 10px; min-height: 36px;
+  }
+  #character-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #character-status {
+    position: fixed; top: 57px; left: 14px; z-index: 11; max-width: calc(100vw - 156px);
+    font-size: 12px; padding: 6px 10px; border-radius: 8px; background: var(--panel-bg);
+  }
+
   /* 컨트롤 패널 */
   #controls {
     position: fixed; z-index: 10; right: 12px; top: 60px;
@@ -137,7 +149,18 @@
   <div id="progress-detail">0%</div>
 </div>
 
-<div id="title-bar"><h1>MPFB 캐릭터 뷰어</h1></div>
+<div id="title-bar">
+  <h1>MPFB 캐릭터 뷰어</h1>
+  <label class="character-picker" for="character-select">
+    <select id="character-select" aria-label="캐릭터 선택">
+      <option value="0">캐릭터 1</option>
+      <option value="1">캐릭터 2</option>
+      <option value="2">캐릭터 3</option>
+      <option value="3">캐릭터 4</option>
+    </select>
+  </label>
+</div>
+<div id="character-status" role="status" hidden></div>
 
 <div id="controls">
   <button class="ctl-btn active" id="btn-rotate">자동 회전 <span class="state">켜짐</span></button>
@@ -164,7 +187,12 @@ import * as THREE from 'three';
 import { OrbitControls } from './vendor/controls/OrbitControls.js';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
 
-const MODEL_URL = './mpfb-character.glb?v=6791f2839d71';
+const CHARACTERS = [
+  {url: './mpfb-character.glb?v=6791f2839d71', bytes: 17701560},
+  {url: './mpfb-character-2.glb?v=4dafe231046f', bytes: 12432904},
+  {url: './mpfb-character-3.glb?v=8fbc94d353b9', bytes: 16015948},
+  {url: './mpfb-character-4.glb?v=b7eff60e5f45', bytes: 18158600}
+];
 
 const container = document.getElementById('canvas-container');
 const overlay = document.getElementById('loading-overlay');
@@ -238,14 +266,55 @@ let mixer = null;
 let currentAction = null;
 const clock = new THREE.Clock();
 
-// --- GLB 로드 ---
+// Download only the selected model, and release the previous model's GPU resources.
 const loader = new GLTFLoader();
-loader.load(
-  MODEL_URL,
-  (gltf) => {
-    model = gltf.scene;
+const picker = document.getElementById('character-select');
+const characterStatus = document.getElementById('character-status');
+const loadingText = document.getElementById('loading-text');
+let selected = 0;
 
-    model.traverse((obj) => {
+function removeModel() {
+  if (skeletonHelper) {
+    scene.remove(skeletonHelper);
+    skeletonHelper.dispose();
+    skeletonHelper = null;
+  }
+  if (!model) return;
+  if (mixer) { mixer.stopAllAction(); mixer.uncacheRoot(model); }
+  currentAction = null;
+  mixer = null;
+  scene.remove(model);
+  const geometries = new Set(), materials = new Set(), textures = new Set(), skeletons = new Set();
+  model.traverse(o => {
+    if (o.geometry) geometries.add(o.geometry);
+    if (o.skeleton) skeletons.add(o.skeleton);
+    for (const m of [].concat(o.material || [])) {
+      materials.add(m);
+      for (const v of Object.values(m)) if (v?.isTexture) textures.add(v);
+    }
+  });
+  skeletons.forEach(v => v.dispose());
+  geometries.forEach(v => v.dispose());
+  materials.forEach(v => v.dispose());
+  textures.forEach(v => {
+    v.dispose();
+    if (typeof ImageBitmap !== 'undefined' && v.image instanceof ImageBitmap) v.image.close();
+  });
+}
+
+function loadCharacter(index) {
+  const entry = CHARACTERS[index];
+  if (!entry || picker.disabled) return;
+  picker.disabled = true;
+  characterStatus.hidden = true;
+  progressBar.style.width = '0%';
+  progressDetail.textContent = '0%';
+  loadingText.textContent = `캐릭터 ${index + 1} 불러오는 중...`;
+  overlay.classList.remove('hidden');
+  window.__viewerReady = false;
+  loader.load(entry.url, (gltf) => {
+    const nextModel = gltf.scene;
+    nextModel.traverse((obj) => {
       if (obj.isMesh || obj.isSkinnedMesh) {
         obj.castShadow = true;
         obj.receiveShadow = false;
@@ -255,10 +324,11 @@ loader.load(
           if (!m) return;
           if (m.map) m.map.anisotropy = 8;
           const name = m.name || '';
-          if (name.includes('long01') || name.includes('hair')) {
+          if (/(?:hair|long01|afro01|bob01|short04)/i.test(name)) {
             // 헤어 카드: 알파맵이 있으므로 블렌딩 대신 alphaTest로 정렬 아티팩트 방지
             m.transparent = false;
             m.alphaTest = 0.4;
+            if (/afro01/i.test(name)) m.roughness = Math.max(m.roughness, 0.85);
             m.side = THREE.DoubleSide;
             m.depthWrite = true;
           } else if (m.transparent) {
@@ -271,30 +341,45 @@ loader.load(
         });
       }
     });
-
+    nextModel.updateMatrixWorld(true);
+    const center = new THREE.Box3().setFromObject(nextModel).getCenter(new THREE.Vector3());
+    nextModel.position.x -= center.x;
+    nextModel.position.z -= center.z;
+    removeModel();
+    model = nextModel;
     scene.add(model);
     frameModel();
+    if (document.getElementById('btn-skeleton').classList.contains('active')) {
+      skeletonHelper = new THREE.SkeletonHelper(model);
+      scene.add(skeletonHelper);
+    }
     buildInfo(gltf);
+    selected = index;
+    window.__selectedCharacter = index + 1;
+    window.__viewerReady = true;
     overlay.classList.add('hidden');
-  },
-  (ev) => {
-    let pct;
-    if (ev.total && ev.total > 0) pct = Math.round((ev.loaded / ev.total) * 100);
-    else pct = Math.min(99, Math.round(ev.loaded / (17.2 * 1024 * 1024) * 100));
+    picker.disabled = false;
+  }, (ev) => {
+    const pct = Math.min(100, Math.round(100 * ev.loaded / (ev.total || entry.bytes)));
     progressBar.style.width = pct + '%';
-    const mb = (ev.loaded / (1024 * 1024)).toFixed(1);
-    progressDetail.textContent = pct + '% · ' + mb + ' MB';
-  },
-  (err) => {
+    progressDetail.textContent = pct + '% · ' + (ev.loaded / (1024 * 1024)).toFixed(1) + ' MB';
+  }, (err) => {
     console.error(err);
-    document.getElementById('loading-text').textContent = '모델을 불러오지 못했습니다';
-    const box = document.getElementById('error-box');
-    box.style.display = 'flex';
-    document.getElementById('error-text').innerHTML =
-      '<strong>로드 실패</strong><br>GLB 파일을 불러오는 중 오류가 발생했습니다.<br><code>' +
-      String(err && err.message ? err.message : err).replace(/</g, '&lt;') + '</code>';
-  }
-);
+    picker.value = String(selected);
+    picker.disabled = false;
+    overlay.classList.add('hidden');
+    if (model) {
+      window.__viewerReady = true;
+      characterStatus.textContent = '캐릭터를 불러오지 못했어요. 다시 선택해 주세요.';
+      characterStatus.hidden = false;
+    } else {
+      document.getElementById('error-text').textContent = '첫 캐릭터를 불러오지 못했어요. 페이지를 새로고침해 주세요.';
+      document.getElementById('error-box').style.display = 'flex';
+    }
+  });
+}
+picker.value = '0';
+picker.addEventListener('change', () => loadCharacter(Number(picker.value)));
 
 // --- 모델을 화면에 맞추기 ---
 let modelCenter = new THREE.Vector3();
@@ -469,8 +554,7 @@ window.__setView = function (azDeg, polDeg, distFactor, targetY) {
   controls.update();
 };
 window.__debug = { scene, camera, controls, THREE };
-const _origBuild = buildInfo;
-buildInfo = function (gltf) { _origBuild(gltf); window.__viewerReady = true; };
+loadCharacter(0);
 </script>
 </body>
 </html>
