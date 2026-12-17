@@ -56,6 +56,7 @@ MPFB는 순서가 틀려도 에러를 내지 않는다. 아래 순서를 반드�
 5. `mpfb_set_skin` / `mpfb_set_asset_material` / `mpfb_set_material_settings`
 6. `mpfb_place_character` — **옷을 다 입힌 뒤** 이동 (MPFB는 모든 캐릭터를 원점에 만든다)
 7. `mpfb_create_export_copy` → `mpfb_export_character` — glTF/FBX/USD, Unity·Unreal·Godot 프리셋. 파일은 Bridge 설정에 지정된 export 디렉터리에만 저장된다.
+   로우폴리 또는 게임·웹용 경량 GLB 요청에는 [게임용 경량화 내보내기](references/game-export-optimization.md)를 따른다.
 
 전체 도구 목록(56개)과 세부 레시피는 references/character-workflow.md.
 

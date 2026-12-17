@@ -6,6 +6,7 @@ PC 로컬 에이전트(Claude Code 등)가 **프롬프트 하나로 Blender 설�
 - `SKILL.md` — 스킬 본문. 에이전트는 이 파일부터 읽는다.
 - `references/install.md` — 설치 상세 (플랫폼별 경로, 클라이언트별 설정, headless 실행, 업데이트)
 - `references/character-workflow.md` — 캐릭터 생성 순서와 56개 도구 정리
+- [게임용 경량화 내보내기](references/game-export-optimization.md): 텍스처 축소, 메시 단순화, GLB 압축과 검증
 - `references/troubleshooting.md` — 증상별 해결 표
 
 ## 사용법
@@ -45,6 +46,17 @@ mpfb_create_human으로 생성 → mpfb_set_macro_details로 20대 여성, 마�
 mpfb_list_presets로 저장된 프리셋을 보여주고, 그중 <프리셋 이름>으로 mpfb_create_human_from_preset을 호출해 캐릭터를 다시 만들어줘.
 ```
 
+### 게임용 경량화 내보내기
+
+```text
+이 캐릭터를 모바일 웹게임에서 쓸 경량 GLB로 내보내줘. references/game-export-optimization.md의 순서대로 진행해.
+1. 캐릭터와 원본 파일은 그대로 두고 내보내기용 사본에서만 작업해. 원본 GLB의 용량과 삼각형 수를 먼저 확인해.
+2. 얼굴·몸 텍스처의 긴 변은 최대 1024px, 옷·헤어는 512px부터 시험해. 헤어의 알파 채널은 유지해.
+3. 셰이프키가 없는 메시에는 Decimate Collapse 0.5부터 적용하고, 얼굴 표정·립싱크용 셰이프키와 Armature는 보존해. 손이나 관절이 깨지면 해당 부위의 감소량을 낮춰.
+4. 실제 게임 로더가 지원하는 Draco 또는 meshopt 중 하나만 선택해. 지원 여부를 확인할 수 없으면 압축 확장 없는 경량 GLB부터 저장해.
+5. 삼각형 1만~1.5만 개와 GLB 2~5MB를 출발점으로 삼되 품질을 우선해. 가능하면 실제 게임 로더에서 모델과 애니메이션을 확인하고, 원본/최종 용량과 삼각형 수, 압축 방식, 절대 경로, 미검증 항목을 알려줘. 기존 파일은 덮어쓰지 마.
+```
+
 ### 그 외 유용한 프롬프트
 연결 상태 점검:
 ```
@@ -64,7 +76,7 @@ MPFB 도구 호출이 안 된다. references/troubleshooting.md의 증상별 표
 ```
 
 ## 근거
-모든 절차는 mpfb-mcp 공식 저장소(https://github.com/makehumancommunity/mpfb-mcp, GPL-3.0)의 INSTALL.md와 README를 2026-12-17에 대조해 작성했다. Blender 5.0+, MPFB2, Python 3.10+ 기준.
+기본 설치·생성 절차는 mpfb-mcp 공식 저장소(https://github.com/makehumancommunity/mpfb-mcp, GPL-3.0)의 INSTALL.md와 README를 2026-12-17에 대조해 작성했다. Blender 5.0+, MPFB2, Python 3.10+ 기준. 게임용 경량화에 쓴 Blender와 gltfpack 문서는 [경량화 가이드](references/game-export-optimization.md)에서 확인할 수 있다.
 
 ## 검증 범위
 이 스킬 자체는 문서다. 실제 설치·실행 검증은 이 스킬을 읽는 PC 로컬 에이전트가 수행하며, 문서의 정확성(공식 문서 대조)과 절차의 완결성까지만 여기서 확인했다.

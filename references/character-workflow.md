@@ -44,6 +44,7 @@ mpfb-mcp는 56개 도구를 제공한다 (early beta, 전부 실제 Blender에�
 - `mpfb_export_character` — FBX/glTF/USD 한 파일로. Unity·Unreal·Godot 프리셋 있음.
   **파일은 Bridge 설정에 지정된 export 디렉터리에만 저장된다** (에이전트가 경로를 고르지 못한다).
 - 세션을 넘겨 보관: `mpfb_save_preset` / `mpfb_list_presets`.
+- 게임·웹 배포용 텍스처 축소, Decimate, Draco/meshopt 압축은 [게임용 경량화 내보내기](game-export-optimization.md)를 따른다.
 
 ## 순서 규칙 (MPFB는 순서 오류를 에러로 알리지 않는다)
 1. 리그는 옷보다 **먼저**.
