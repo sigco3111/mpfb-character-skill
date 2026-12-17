@@ -355,7 +355,7 @@ function loadCharacter(index) {
       skeletonHelper = new THREE.SkeletonHelper(model);
       scene.add(skeletonHelper);
     }
-    buildInfo(gltf);
+    buildInfo(gltf, entry.bytes);
     selected = index;
     window.__selectedCharacter = index + 1;
     window.__viewerReady = true;
@@ -410,7 +410,7 @@ function frameModel() {
 }
 
 // --- 정보 패널 ---
-function buildInfo(gltf) {
+function buildInfo(gltf, fileBytes) {
   let meshCount = 0, boneCount = 0, triCount = 0;
   const mats = new Set();
   const texs = new Set();
@@ -437,6 +437,7 @@ function buildInfo(gltf) {
     '<strong>모델 정보</strong><br>' +
     '메시 ' + meshCount + '개 · 삼각형 ' + Math.round(triCount).toLocaleString('ko-KR') + '개<br>' +
     '본(뼈) ' + boneCount + '개 · 재질 ' + mats.size + '개 · 텍스처 ' + texs.size + '개<br>' +
+    'GLB 파일 용량 ' + (fileBytes / 1_000_000).toFixed(2) + ' MB<br>' +
     '<span class="model-materials">재질: ' + Array.from(mats).join(', ') + '<br></span>';
 
   if (anims.length > 0) {
