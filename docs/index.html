@@ -186,6 +186,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from './vendor/controls/OrbitControls.js';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
+import { fixForwardGaze } from './forward-gaze.js';
 
 const CHARACTERS = [
   {url: './mpfb-character.glb?v=6791f2839d71', bytes: 17701560},
@@ -316,6 +317,7 @@ function loadCharacter(index) {
     const nextModel = gltf.scene;
     nextModel.traverse((obj) => {
       if (obj.isMesh || obj.isSkinnedMesh) {
+        fixForwardGaze(obj);
         obj.castShadow = true;
         obj.receiveShadow = false;
         obj.frustumCulled = false; // 스킨드 메시 컬링 오류 방지
