@@ -157,6 +157,9 @@
       <option value="1">캐릭터 2</option>
       <option value="2">캐릭터 3</option>
       <option value="3">캐릭터 4</option>
+      <option value="4">캐릭터 2 (로우폴리)</option>
+      <option value="5">캐릭터 3 (로우폴리)</option>
+      <option value="6">캐릭터 4 (로우폴리)</option>
     </select>
   </label>
 </div>
@@ -186,13 +189,17 @@
 import * as THREE from 'three';
 import { OrbitControls } from './vendor/controls/OrbitControls.js';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from './vendor/meshopt_decoder.module.js';
 import { fixForwardGaze } from './forward-gaze.js';
 
 const CHARACTERS = [
   {url: './mpfb-character.glb?v=6791f2839d71', bytes: 17701560},
   {url: './mpfb-character-2.glb?v=4dafe231046f', bytes: 12432904},
   {url: './mpfb-character-3.glb?v=8fbc94d353b9', bytes: 16015948},
-  {url: './mpfb-character-4.glb?v=b7eff60e5f45', bytes: 18158600}
+  {url: './mpfb-character-4.glb?v=b7eff60e5f45', bytes: 18158600},
+  {url: './mpfb-character-2-lowpoly.glb?v=06472ea449cb', bytes: 2681660},
+  {url: './mpfb-character-3-lowpoly.glb?v=289d5570e04e', bytes: 2651916},
+  {url: './mpfb-character-4-lowpoly.glb?v=fa6efc4085b5', bytes: 2658456}
 ];
 
 const container = document.getElementById('canvas-container');
@@ -268,7 +275,7 @@ let currentAction = null;
 const clock = new THREE.Clock();
 
 // Download only the selected model, and release the previous model's GPU resources.
-const loader = new GLTFLoader();
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const picker = document.getElementById('character-select');
 const characterStatus = document.getElementById('character-status');
 const loadingText = document.getElementById('loading-text');
@@ -310,7 +317,7 @@ function loadCharacter(index) {
   characterStatus.hidden = true;
   progressBar.style.width = '0%';
   progressDetail.textContent = '0%';
-  loadingText.textContent = `캐릭터 ${index + 1} 불러오는 중...`;
+  loadingText.textContent = `${picker.options[index].textContent} 불러오는 중...`;
   overlay.classList.remove('hidden');
   window.__viewerReady = false;
   loader.load(entry.url, (gltf) => {
