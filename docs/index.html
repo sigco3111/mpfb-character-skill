@@ -15,7 +15,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 100%; height: 100%; overflow: hidden; }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", sans-serif;
     background: #14161c;
     color: var(--text);
     -webkit-tap-highlight-color: transparent;
@@ -93,6 +93,7 @@
     background: rgba(255,255,255,0.06); color: var(--text);
     font-size: 12px; padding: 5px 10px; cursor: pointer;
   }
+  .anim-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .anim-btn.playing { border-color: var(--accent); color: var(--accent); }
 
   /* 조작 안내 */
@@ -120,6 +121,8 @@
     #controls { top: 56px; right: 8px; gap: 6px; }
     .ctl-btn { min-width: 116px; font-size: 12px; padding: 8px 10px; }
     #info-panel { left: 8px; bottom: 8px; padding: 10px 12px; font-size: 11.5px; max-width: calc(100vw - 16px); }
+    #info-panel .model-materials { display: none; }
+    .anim-btn { min-height: 36px; }
     #hint { display: none; }
   }
 </style>
@@ -161,7 +164,7 @@ import * as THREE from 'three';
 import { OrbitControls } from './vendor/controls/OrbitControls.js';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
 
-const MODEL_URL = './mpfb-character.glb';
+const MODEL_URL = './mpfb-character.glb?v=6791f2839d71';
 
 const container = document.getElementById('canvas-container');
 const overlay = document.getElementById('loading-overlay');
@@ -308,12 +311,14 @@ function frameModel() {
   grid.position.y = box.min.y;
   shadowPlane.position.y = box.min.y - 0.001;
 
-  const dist = modelRadius * 2.4;
+  const narrow = window.matchMedia("(max-width: 600px)").matches;
+  const dist = modelRadius * (narrow ? 3.2 : 2.4);
   camera.position.set(modelCenter.x + dist * 0.55, modelCenter.y + modelRadius * 0.35, modelCenter.z + dist);
   camera.near = Math.max(0.001, modelRadius / 100);
   camera.far = modelRadius * 40;
   camera.updateProjectionMatrix();
   controls.target.copy(modelCenter);
+  if (narrow) controls.target.y -= modelRadius * 0.11;
   controls.update();
 }
 
@@ -345,7 +350,7 @@ function buildInfo(gltf) {
     '<strong>모델 정보</strong><br>' +
     '메시 ' + meshCount + '개 · 삼각형 ' + Math.round(triCount).toLocaleString('ko-KR') + '개<br>' +
     '본(뼈) ' + boneCount + '개 · 재질 ' + mats.size + '개 · 텍스처 ' + texs.size + '개<br>' +
-    '재질: ' + Array.from(mats).join(', ') + '<br>';
+    '<span class="model-materials">재질: ' + Array.from(mats).join(', ') + '<br></span>';
 
   if (anims.length > 0) {
     html += '<strong>애니메이션 ' + anims.length + '개</strong><div class="anim-row" id="anim-row"></div>';
@@ -361,19 +366,26 @@ function buildInfo(gltf) {
     anims.forEach((clip, i) => {
       const btn = document.createElement('button');
       btn.className = 'anim-btn';
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', 'false');
       btn.textContent = clip.name || '애니메이션 ' + (i + 1);
       btn.addEventListener('click', () => {
         if (currentAction && currentAction.getClip() === clip) {
           currentAction.stop();
           currentAction = null;
           btn.classList.remove('playing');
+          btn.setAttribute('aria-pressed', 'false');
           return;
         }
         if (currentAction) currentAction.stop();
-        row.querySelectorAll('.anim-btn').forEach((b) => b.classList.remove('playing'));
+        row.querySelectorAll('.anim-btn').forEach((b) => {
+          b.classList.remove('playing');
+          b.setAttribute('aria-pressed', 'false');
+        });
         currentAction = mixer.clipAction(clip);
         currentAction.reset().setLoop(THREE.LoopRepeat).play();
         btn.classList.add('playing');
+        btn.setAttribute('aria-pressed', 'true');
       });
       row.appendChild(btn);
     });

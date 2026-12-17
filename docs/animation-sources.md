@@ -1,0 +1,13 @@
+# 뷰어 애니메이션 출처
+
+[Quaternius Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html)의 [Godot Standard 무료판](https://store.godotengine.org/asset/quaternius/universal-animation-library/)에서 아래 동작을 골랐습니다. 원본 팩의 `License.txt`에 명시된 라이선스는 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)입니다.
+
+| 뷰어 버튼 | 원본 클립 |
+| --- | --- |
+| 대기 | `Idle_Loop` |
+| 걷기 | `Walk_Loop` |
+| 달리기 | `Jog_Fwd_Loop` |
+| 춤 | `Dance_Loop` |
+| 상호작용 | `Interact` |
+
+동작은 이 데모의 MakeHuman 뼈대에 맞추어 변환했고, 걷기와 달리기는 화면 안에서 제자리 재생합니다. GLB에 해당 동작만 담았습니다. 이 출처 문서는 동작에 대한 것이며, 기존 캐릭터 모델·의상·텍스처의 라이선스를 변경하지 않습니다.
