@@ -247,7 +247,25 @@ loader.load(
         obj.castShadow = true;
         obj.receiveShadow = false;
         obj.frustumCulled = false; // 스킨드 메시 컬링 오류 방지
-        if (obj.material && obj.material.map) obj.material.map.anisotropy = 8;
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        mats.forEach((m) => {
+          if (!m) return;
+          if (m.map) m.map.anisotropy = 8;
+          const name = m.name || '';
+          if (name.includes('long01') || name.includes('hair')) {
+            // 헤어 카드: 알파맵이 있으므로 블렌딩 대신 alphaTest로 정렬 아티팩트 방지
+            m.transparent = false;
+            m.alphaTest = 0.4;
+            m.side = THREE.DoubleSide;
+            m.depthWrite = true;
+          } else if (m.transparent) {
+            // 알파 없는 diffuse를 BLEND로 내보낸 경우(이 GLB의 body/의상): 불투명 강제
+            m.transparent = false;
+            m.side = THREE.FrontSide;
+            m.depthWrite = true;
+          }
+          m.needsUpdate = true;
+        });
       }
     });
 
@@ -423,6 +441,22 @@ animate();
 
 // 검증용 전역 상태
 window.__viewerReady = false;
+window.__setView = function (azDeg, polDeg, distFactor, targetY) {
+  const az = (azDeg * Math.PI) / 180;
+  const pol = (polDeg * Math.PI) / 180;
+  const d = modelRadius * 2.4 * (distFactor || 1);
+  const t = modelCenter.clone();
+  if (typeof targetY === 'number') t.y = targetY;
+  camera.position.set(
+    t.x + d * Math.sin(pol) * Math.sin(az),
+    t.y + d * Math.cos(pol),
+    t.z + d * Math.sin(pol) * Math.cos(az)
+  );
+  controls.target.copy(t);
+  controls.autoRotate = false;
+  controls.update();
+};
+window.__debug = { scene, camera, controls, THREE };
 const _origBuild = buildInfo;
 buildInfo = function (gltf) { _origBuild(gltf); window.__viewerReady = true; };
 </script>
